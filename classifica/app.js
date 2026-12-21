@@ -1580,11 +1580,14 @@ async function submitCreate(form) {
 
 // ---------- statistics ----------
 
-// Days shown for the chosen period: a month, or everything since the group's first month ("all").
+// Days shown for the chosen period: a month, or everything since the group was created ("all").
+// Nothing before the day the group was created counts: in its first month only the days from then on.
 function periodRange(group, period) {
   const today = dayNumber(new Date());
-  if (period === "all") return { first: monthRange(monthOfDate(new Date(group.created_at))).first, last: today };
-  return monthRange(period);
+  const born = dayNumber(new Date(group.created_at));
+  if (period === "all") return { first: born, last: today };
+  const range = monthRange(period);
+  return { first: Math.max(range.first, born), last: range.last };
 }
 
 // Each player's day by day points for the period: played days, X/6 and skipped days (7),
@@ -1852,7 +1855,7 @@ function medalsModule(group, data) {
   const tally = new Map(data.members.map((m) => [m.id, { ...m, medals: [0, 0, 0, 0] }]));
   let months = 0;
   for (let month = from; month <= until; month++) {
-    const { first, last } = monthRange(month);
+    const { first, last } = periodRange(group, month);
     const players = data.members.filter((m) => data.results.some((r) => r.user_id === m.id && r.day >= first && r.day <= last));
     if (players.length < 2) continue;
     months += 1;
