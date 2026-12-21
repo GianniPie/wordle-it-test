@@ -2010,7 +2010,7 @@ function timesModule(stats) {
     <details class="explain muted small" data-explain="times"${state.explained.has("times") ? " open" : ""}><summary>Come funzionano i tempi</summary>
       <p>Contano solo le partite vinte. In verde il migliore del gruppo.</p>
       <p>Medio e peggiore non contano le partite durate molto più del solito per quel giocatore (per esempio lasciate aperte e riprese dopo).</p>
-      <p>${left.length ? `Partite escluse: ${left.join(", ")}.` : "Nessuna partita esclusa."}</p>
+      <p>${left.length ? `Partite escluse in questo periodo: ${left.join(", ")}.` : "Nessuna partita esclusa in questo periodo."}</p>
     </details>`;
   return { body };
 }
