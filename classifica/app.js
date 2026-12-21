@@ -251,6 +251,8 @@ const PUSH_KEY = "BHTYjkJcmvtGoPZAe8pL9Uv4MSOSRJJXgoOK3Wd-i-TqQNirSID7COHEzIap-e
 const SITE = location.origin + location.pathname.replace(/classifica\/.*$/, "");
 
 const CHAT_DAY = new Intl.DateTimeFormat("it", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+// The time taken to guess the word is shown from this game on (n°1814, 22 December 2026), for won games.
+const PLAY_TIME_FROM_DAY = 1814;
 const CHAT_TIME = new Intl.DateTimeFormat("it", { hour: "2-digit", minute: "2-digit" });
 
 async function renderChat() {
@@ -369,7 +371,7 @@ function drawChat(group, feed) {
     const time = m.kind === "text" || m.grid ? CHAT_TIME.format(new Date(m.at)) : "";
     const body = m.kind === "text"
       ? `<div class="text written">${esc(m.text)}</div>`
-      : `<div class="text">Par🇮🇹le n°${m.day} ${m.won ? m.n : "X"}/6</div>${m.grid ? `<div class="grid">${esc(m.grid)}</div>` : ""}`;
+      : `<div class="text">Par🇮🇹le n°${m.day} ${m.won ? m.n : "X"}/6</div>${m.won && m.ms > 0 && m.day >= PLAY_TIME_FROM_DAY ? `<div class="play-time">⏱ ${formatDuration(m.ms)}</div>` : ""}${m.grid ? `<div class="grid">${esc(m.grid)}</div>` : ""}`;
     // Like a messaging app: the others with their avatar on the left, a tail from each bubble.
     parts.push(`<div class="msg${mine ? " mine" : ""}">
         ${mine ? "" : avatarHtml({ display_name: m.name, avatar_url: m.avatar }, "avatar chat-avatar")}

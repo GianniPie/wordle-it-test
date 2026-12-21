@@ -1014,6 +1014,7 @@ main:has(> .chat-page) { background: var(--chat-bg); }
 .bubble.mine::before { left: auto; right: -8px; clip-path: polygon(0 0, 100% 100%, 0 100%); }
 .bubble .who { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
 .bubble .text { font-size: 16px; }
+.bubble .play-time { font-size: 15px; margin-top: 2px; }
 .bubble .grid { margin-top: 6px; font-size: 18px; line-height: 1.15; white-space: pre; letter-spacing: 1px; }
 .bubble .time { margin-top: 2px; text-align: right; font-size: 11px; color: var(--chat-time); }
 

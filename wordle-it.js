@@ -1612,7 +1612,13 @@ this.wordle = this.wordle || {}, this.wordle.bundle = function(e) {
                                   }
                               })), d += "\n")
                           })), {
-                              text: "".concat(l, "\n\n").concat(d.trimEnd())
+                              text: "".concat(l, function() {
+                                  // The time taken to guess the word, on the second line (from game n°1814 on, won games only).
+                                  var ms = za().playMs;
+                                  if (!r || !(ms > 0) || s < 1814) return "";
+                                  var sec = Math.round(ms / 1e3), h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), pad = function(x) { return String(x).padStart(2, "0") };
+                                  return "\n⏱ " + (h ? h + ":" + pad(m) : m) + ":" + pad(sec % 60)
+                              }(), "\n\n").concat(d.trimEnd())
                           }
                       }({
                           evaluations: e.gameApp.evaluations,
