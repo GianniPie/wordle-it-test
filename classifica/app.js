@@ -1517,7 +1517,7 @@ async function fetchGroupData(group) {
   // One request (see group_data on the server): members, and results as [member index, day, won, tries].
   const d = must(await sb.rpc("group_data", { p_group: group.id }));
   const members = (d.members || []).map((m) => ({ id: m.id, name: m.name || "?", joinedAt: m.joinedAt }));
-  const results = d.results.map(([i, day, won, n]) => ({ user_id: members[i].id, day, won: won === 1, num_guesses: n }));
+  const results = d.results.map(([i, day, won, n, ms]) => ({ user_id: members[i].id, day, won: won === 1, num_guesses: n, play_ms: ms || null }));
   return { members, results };
 }
 
@@ -1678,6 +1678,7 @@ const MODULES = {
   today: "Oggi",
   distribution: "Distribuzione dei tentativi",
   medals: "Medagliere",
+  times: "Tempi",
 };
 
 // The period last chosen: "all", the current month (also after the month changes), or a past month.
@@ -1721,6 +1722,7 @@ function renderGroup() {
     today: () => (showToday ? todayModule(data, stats) : { body: `<p class="muted small">Le partite di oggi si vedono con il mese in corso o con la classifica globale.</p>` }),
     distribution: () => distributionModule(stats),
     medals: () => medalsModule(group, data),
+    times: () => timesModule(stats),
   };
   const modules = moduleOrder()
     .map((id) => {
@@ -1958,6 +1960,59 @@ function chartModule(stats) {
     body: `<div class="segmented small" role="radiogroup" aria-label="Tipo di grafico">${choice("total", "Punti totali")}${choice("gap", "Distacco dal 1°")}</div>
       <div class="chart-box"><canvas id="chart"></canvas></div>`,
   };
+}
+
+// Percentile with linear interpolation between the sorted values (like percentile_cont).
+function percentile(sorted, p) {
+  const pos = p * (sorted.length - 1), lo = Math.floor(pos);
+  return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (pos - lo);
+}
+
+// Best, average and worst time of the won games in the period (the days already in the standings).
+// Times far out of a player's habits (a game left open) are left out of the average and the worst:
+// beyond the third quartile by more than 1.5 times the spread of the middle half (Tukey), from 5 timed games on.
+const TIMES_MIN_GAMES = 5;
+function timesModule(stats) {
+  const me = state.session.user.id;
+  const rows = stats.standings.map((s) => {
+    const all = [];
+    for (let d = stats.first; d <= stats.countedUntil; d++) {
+      const r = s.results.get(d);
+      if (r?.won && r.play_ms > 0) all.push(r.play_ms);
+    }
+    all.sort((a, b) => a - b);
+    let kept = all;
+    if (all.length >= TIMES_MIN_GAMES) {
+      const q1 = percentile(all, 0.25), q3 = percentile(all, 0.75);
+      kept = all.filter((v) => v <= q3 + 1.5 * (q3 - q1));
+    }
+    return {
+      id: s.id, name: s.name, games: all.length, left: all.length - kept.length,
+      best: kept.length ? kept[0] : null,
+      avg: kept.length ? kept.reduce((a, b) => a + b, 0) / kept.length : null,
+      worst: kept.length ? kept[kept.length - 1] : null,
+    };
+  });
+  const timed = rows.filter((r) => r.games);
+  if (!timed.length) return { body: `<p class="muted small">Nessun tempo in questo periodo: si contano le partite vinte, dal 10 ottobre 2026.</p>` };
+  rows.sort((a, b) => (a.avg ?? Infinity) - (b.avg ?? Infinity) || a.name.localeCompare(b.name));
+  // The group's best in each column, when there is someone to compare with.
+  const top = (key) => (timed.length > 1 ? Math.min(...timed.map((r) => r[key])) : null);
+  const tops = { best: top("best"), avg: top("avg"), worst: top("worst") };
+  const cell = (r, key) => (r[key] == null ? `<td>-</td>` : `<td${r[key] === tops[key] ? ` class="top"` : ""}>${formatDuration(r[key])}</td>`);
+  const left = timed.filter((r) => r.left).map((r) => `${esc(r.name)} ${r.left}`);
+  const body = `<div class="scroll-x"><table class="times">
+      <thead><tr><th></th><th>Migliore</th><th>Medio</th><th>Peggiore</th></tr></thead>
+      <tbody>${rows
+        .map((r) => `<tr class="${r.id === me ? "me" : ""}"><td class="name">${esc(r.name)}</td>${cell(r, "best")}${cell(r, "avg")}${cell(r, "worst")}</tr>`)
+        .join("")}</tbody>
+    </table></div>
+    <details class="explain muted small" data-explain="times"${state.explained.has("times") ? " open" : ""}><summary>Come funzionano i tempi</summary>
+      <p>Il tempo per indovinare la parola, solo nelle partite vinte e nei giorni già in classifica. In verde il migliore del gruppo in ogni colonna.</p>
+      <p>I tempi fuori norma rispetto alle abitudini di ciascuno (per esempio una partita lasciata aperta e ripresa più tardi) non contano nel medio e nel peggiore: sono quelli oltre il terzo quartile di più di una volta e mezza l'ampiezza della metà centrale dei tempi. La regola vale da ${TIMES_MIN_GAMES} partite vinte con il tempo in su.</p>
+      <p>${left.length ? `Tempi fuori norma in questo periodo: ${left.join(", ")}.` : "In questo periodo non ci sono tempi fuori norma."}</p>
+    </details>`;
+  return { body };
 }
 
 function todayModule(data, stats) {

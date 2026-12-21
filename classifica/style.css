@@ -671,6 +671,14 @@ table.medals td { font-size: 16px; font-variant-numeric: tabular-nums; }
 table.medals td.name { text-align: left; font-weight: 700; white-space: nowrap; }
 table.medals tr.me td { background: color-mix(in srgb, var(--color-correct) 12%, var(--color-tone-7)); }
 
+table.times { width: 100%; }
+table.times th, table.times td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--color-tone-4); white-space: nowrap; }
+table.times th { font-weight: normal; font-size: 13px; color: var(--color-tone-2); }
+table.times td { font-size: 16px; font-variant-numeric: tabular-nums; }
+table.times td.name { text-align: left; font-weight: 700; }
+table.times td.top { color: var(--color-correct); font-weight: 700; }
+table.times tr.me td { background: color-mix(in srgb, var(--color-correct) 12%, var(--color-tone-7)); }
+
 table.results { width: auto; min-width: 100%; }
 table.results th, table.results td {
   padding: 6px 8px;
