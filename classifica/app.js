@@ -2008,9 +2008,9 @@ function timesModule(stats) {
         .join("")}</tbody>
     </table></div>
     <details class="explain muted small" data-explain="times"${state.explained.has("times") ? " open" : ""}><summary>Come funzionano i tempi</summary>
-      <p>Il tempo per indovinare la parola, solo nelle partite vinte e nei giorni già in classifica. In verde il migliore del gruppo in ogni colonna.</p>
-      <p>I tempi fuori norma rispetto alle abitudini di ciascuno (per esempio una partita lasciata aperta e ripresa più tardi) non contano nel medio e nel peggiore: sono quelli oltre il terzo quartile di più di una volta e mezza l'ampiezza della metà centrale dei tempi. La regola vale da ${TIMES_MIN_GAMES} partite vinte con il tempo in su.</p>
-      <p>${left.length ? `Tempi fuori norma in questo periodo: ${left.join(", ")}.` : "In questo periodo non ci sono tempi fuori norma."}</p>
+      <p>Contano solo le partite vinte. In verde il migliore del gruppo.</p>
+      <p>Medio e peggiore non contano le partite durate molto più del solito per quel giocatore (per esempio lasciate aperte e riprese dopo).</p>
+      <p>${left.length ? `Partite escluse: ${left.join(", ")}.` : "Nessuna partita esclusa."}</p>
     </details>`;
   return { body };
 }
